@@ -46,8 +46,8 @@ draw_bg :: proc(color: Color) {
 	draw_rect({{0, 0}, {width(), height()}}, color)
 }
 
-draw_rect_outline :: proc(rect: Rect, thickness: f32, color: Color) {
-	thickness := math.floor(thickness)
+draw_rect_outline :: proc(rect: Rect, thickness_in: f32, color: Color) {
+	thickness := math.floor(thickness_in)
 	x := math.floor(rect.pos.x - thickness)
 	y := math.floor(rect.pos.y - thickness)
 	w := math.floor(rect.size.x + 2 * thickness)

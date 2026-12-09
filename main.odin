@@ -1,8 +1,10 @@
 package main 
 
-import "core:math/linalg"
-import "core:strings"
 import "core:fmt"
+import "core:dynlib"
+import "core:os"
+import "core:time"
+import "core:path/filepath"
 
 rows := []string{
 	"qwertyuiop[]\\",
@@ -10,117 +12,101 @@ rows := []string{
 	"zxcvbnm,./",
 }
 
-
-
 main :: proc() {
-	init_window("Three finger keyboard")
+	// Set working dir to dir of executable.
+	exe_path := os.args[0]
+	exe_dir := filepath.dir(string(exe_path))
+	os.set_working_directory(exe_dir)
 
-	letters: strings.Builder
+	fmt.println("platform context: %v, %v, %v", context.allocator, context.temp_allocator)
 
-	lattice := []Vec2{
-		{-1, -2.0/3},
-		{-1, 2.0/3},
-		{0, -1},
-		{0, 0},
-		{0, 1},
-		{1, -2.0/3},
-		{1, 2.0/3},
+	game_api_version := 0
+	game_api, game_api_ok := load_game_api(game_api_version)
+
+	if !game_api_ok {
+		fmt.println("Failed to load game API")
+		return
 	}
 
-	lu, ld     := 0, 1
-	mu, mm, md := 2, 3, 4
-	ru, rd     := 5, 6
+	game_api_version += 1
 
-	Edge :: struct { from, to: int, letter: rune }
-	edges := []Edge {
-		{mu, lu, 'Q'}, {mu, mm, 'W'}, {mu, ru, 'E'},
-		{lu, mu, 'R'}, {lu, mm, 'T'}, {lu, ld, 'Y'}, {lu, md, 'U'},
-		{ru, mu, 'I'}, {ru, mm, 'O'}, {ru, rd, 'P'}, {ru, md, 'A'},
+	s := game_api.init()
 
-		{mm, lu, 'S'}, {mm, mu, 'D'}, {mm, ru, 'F'},
-		{mm, ld, 'G'}, {mm, md, 'H'}, {mm, rd, 'J'},
-
-		{md, ld, 'K'}, {md, mm, 'L'}, {md, rd, 'Z'},
-		{ld, md, 'X'}, {ld, mm, 'C'}, {ld, lu, 'V'}, {ld, mu, 'B'},
-		{rd, md, 'N'}, {rd, mm, 'M'}, {rd, ru, ' '}, {rd, mu, '<'},
-	}
-
-	line_p0, line_p1: Vec2
-	started: bool
-	selected_edge: int
-	selecting: bool
-
-	for process_frame() {
-		size := Vec2{width(), height()}
-		offsets := make([]Vec2, len(lattice), allocator=context.temp_allocator)
-		x_offset := Vec2{width() / 3, 0}
-		y_offset := Vec2{0, height() / 3}
-		for v, i in lattice {
-			pos := size / 2 + v[0] * x_offset + v[1] * y_offset
-			offsets[i] = pos
+	for {
+		if !game_api.render_frame(s) {
+			break
 		}
 
-		closest_start_idx := -1; {
-			closest_start := f32(0)
-			for offset, i in offsets {
-				dist := linalg.length(line_p0 - offset)
-				if closest_start_idx == -1 || dist < closest_start {
-					closest_start_idx = i
-					closest_start     = dist
-				}
+		dll_time, dll_time_err := os.last_write_time_by_name("game.dll")
+		reload := dll_time_err == os.ERROR_NONE &&
+				  game_api.dll_time != dll_time
+
+		if reload {
+			game_api_new, ok := load_game_api(game_api_version)
+			if ok {
+				unload_game_api(game_api)
+				game_api = game_api_new
+				game_api_version += 1
 			}
 		}
-
-		selecting = false
-		if is_mouse_pressed(.LEFT) {
-			line_p0 = get_mouse_pos()
-		}
-		if is_mouse_held(.LEFT) {
-			selecting = true
-			line_p1 = get_mouse_pos()
-		}
-
-		selected_edge = -1
-		if selecting {
-			closest_edge_idx := -1
-			closest_edge_dotp := f32(0)
-			line_dir := linalg.normalize0(line_p1 - line_p0)
-			for edge, i in edges {
-				if edge.from != closest_start_idx {continue}
-
-				dotp := linalg.dot(linalg.normalize0(offsets[edge.to] - offsets[edge.from]), line_dir)
-				if closest_edge_idx == -1 || dotp > closest_edge_dotp {
-					closest_edge_idx  = i
-					closest_edge_dotp = dotp
-				}
-			}
-
-			selected_edge = closest_edge_idx
-		}
-
-
-		draw_bg({0, 0, 0, 255})
-
-		for edge, i in edges {
-			p0 := offsets[edge.from]
-			p1 := offsets[edge.to]
-			draw_line(p0, p1, 1, {255, 0, 0, 255})
-
-			dir   := p1 - p0
-			ortho := linalg.normalize0(Vec2{-dir.y, dir.x}) * 50
-
-			label_pos  := p0 + 0.4 * dir + ortho
-			text := drawable_textf(30, "%v", edge.letter)
-			draw_text(text, label_pos, i == selected_edge ? {255, 0, 0, 255} : {0, 255, 0, 255})
-		}
-
-		for pos in offsets {
-			draw_rect({pos, {10, 10}}, {255, 0, 0, 255})
-		}
-
-
-		draw_line(line_p0, line_p1, 2, {0, 0, 255, 255})
 	}
 
-	close_window()
+	game_api.deinit(s)
+	unload_game_api(game_api)
+}
+
+GameApi :: struct {
+	init: proc() -> rawptr,
+	render_frame: proc(s: rawptr) -> bool,
+	deinit: proc(s: rawptr),
+	lib: dynlib.Library,
+	api_version: int,
+	dll_time: time.Time,
+}
+
+load_game_api :: proc(api_version: int) -> (GameApi, bool) {
+	dll_time, dll_time_err := os.last_write_time_by_name("game.dll")
+	if dll_time_err != os.ERROR_NONE {
+		fmt.printfln("Couldn't fetch last write time of DLL - %v", dll_time_err)
+		return {}, false
+	}
+
+	dll_name := fmt.tprintf("game_{0}.dll", api_version)
+	copy_err := os.copy_file(dll_name, "game.dll")
+	if copy_err != nil {
+		fmt.printfln("Failed to copy the dll %v - %v", dll_name, copy_err)
+		return {}, false
+	}
+
+	// lib, lib_ok := dynlib.load_library(dll_name)
+	// if !lib_ok {
+	// 	fmt.printfln("Failed to load the game dll %v - %v", dll_name, dynlib.last_error())
+	// 	return {}, false
+	// }
+
+	api := GameApi{
+		api_version = api_version,
+		dll_time = dll_time
+	}
+
+	count, ok := dynlib.initialize_symbols(&api, dll_name, handle_field_name="lib")
+	if !ok {
+		fmt.printfln("Failed initializing symbols: %v", dynlib.last_error())
+		return {}, false
+	}
+	fmt.printfln("reloaded %v symbols", count)
+
+	return api, true
+}
+
+unload_game_api :: proc(api: GameApi) {
+	if api.lib != nil {
+		dynlib.unload_library(api.lib)
+	}
+
+	dll_name := fmt.tprintf("game_{0}.dll", api.api_version)
+	err := os.remove(dll_name)
+	if err != nil {
+		fmt.printfln("Error unloading dll - %v", err)
+	}
 }
