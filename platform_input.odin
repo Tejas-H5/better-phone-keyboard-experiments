@@ -24,6 +24,7 @@ get_mouse_pos :: proc() -> Vec2 {
 MouseButton :: rl.MouseButton
 is_mouse_pressed :: rl.IsMouseButtonPressed
 is_mouse_held :: rl.IsMouseButtonDown
+is_mouse_released :: rl.IsMouseButtonReleased
 get_mouse_scroll :: rl.GetMouseWheelMove
 
 

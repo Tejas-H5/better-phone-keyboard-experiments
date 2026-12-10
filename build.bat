@@ -1,2 +1,1 @@
-odin build . -debug -vet
-.\build_dll.bat
+odin build . -define:RAYLIB_SHARED=true -build-mode:dll -out:game.dll -debug

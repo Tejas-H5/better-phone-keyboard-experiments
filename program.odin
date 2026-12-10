@@ -62,6 +62,28 @@ render_frame :: proc(s: ^State) -> bool {
 
 	if s == nil {return false}
 
+	lu, ld     := 0, 1
+	mu, mm, md := 2, 3, 4
+	ru, rd     := 5, 6
+
+	edges := []Edge{
+		{mm, mu, 'A'}, {mm, lu, 'E'}, {mm, ld, 'I'}, {mm, md, 'O'}, {mm, rd, 'U'},
+
+		{rd, ru, 'P'},
+		{ru, mm, 'L'},
+		{mu, ru, 'N'},
+
+		// {lu, mu, 'R'}, {lu, mm, 'T'}, {lu, ld, 'Y'}, {lu, md, 'U'},
+		// {ru, mu, 'I'}, {ru, mm, 'O'}, {ru, rd, 'P'}, {ru, md, 'A'},
+
+		// {mm, lu, 'S'}, {mm, mu, 'D'}, {mm, ru, 'F'},
+		// {mm, ld, 'G'}, {mm, md, 'H'}, {mm, rd, 'J'},
+
+		// {md, ld, 'K'}, {md, mm, 'L'}, {md, rd, 'Z'},
+		// {ld, md, 'X'}, {ld, mm, 'C'}, {ld, lu, 'V'}, {ld, mu, 'B'},
+		// {rd, md, 'N'}, {rd, mm, 'M'}, {rd, ru, ' '}, {rd, mu, '<'},
+	}
+
 	size := Vec2{width(), height()}
 	offsets := make([]Vec2, len(s.lattice), allocator=context.temp_allocator)
 	x_offset := Vec2{width() / 3, 0}
@@ -71,32 +93,43 @@ render_frame :: proc(s: ^State) -> bool {
 		offsets[i] = pos
 	}
 
-	closest_start_idx := -1; {
-		closest_start := f32(0)
-		for offset, i in offsets {
-			dist := linalg.length(s.line_p0 - offset)
-			if closest_start_idx == -1 || dist < closest_start {
-				closest_start_idx = i
-				closest_start     = dist
-			}
-		}
+	if is_key_pressed(.BACKSPACE) {
+		strings.builder_reset(&s.letters)
 	}
 
-	s.selecting = false
 	if is_mouse_pressed(.LEFT) {
 		s.line_p0 = get_mouse_pos()
 	}
 	if is_mouse_held(.LEFT) {
 		s.selecting = true
 		s.line_p1 = get_mouse_pos()
+	} else if s.selecting {
+		s.selecting = false
+		if s.selected_edge != -1 {
+			fmt.println(s.selected_edge)
+			edge := edges[s.selected_edge]
+			fmt.sbprint(&s.letters, edge.letter)
+		}
 	}
 
 	s.selected_edge = -1
+	closest_start_idx := -1; 
 	if s.selecting {
+		{
+			closest_start := f32(0)
+			for offset, i in offsets {
+				dist := linalg.length(s.line_p0 - offset)
+				if closest_start_idx == -1 || dist < closest_start {
+					closest_start_idx = i
+					closest_start     = dist
+				}
+			}
+		}
+
 		closest_edge_idx := -1
 		closest_edge_dotp := f32(0)
 		line_dir := linalg.normalize0(s.line_p1 - s.line_p0)
-		for edge, i in s.edges {
+		for edge, i in edges {
 			if edge.from != closest_start_idx {continue}
 
 			dotp := linalg.dot(linalg.normalize0(offsets[edge.to] - offsets[edge.from]), line_dir)
@@ -112,7 +145,7 @@ render_frame :: proc(s: ^State) -> bool {
 
 	draw_bg({0, 0, 0, 255})
 
-	for edge, i in s.edges {
+	for edge, i in edges {
 		p0 := offsets[edge.from]
 		p1 := offsets[edge.to]
 		draw_line(p0, p1, 1, {255, 0, 0, 255})
@@ -120,9 +153,12 @@ render_frame :: proc(s: ^State) -> bool {
 		dir   := p1 - p0
 		ortho := linalg.normalize0(Vec2{-dir.y, dir.x}) * 50
 
-		label_pos  := p0 + 0.4 * dir + ortho
-		text := drawable_textf(30, "%v", edge.letter)
-		draw_text(text, label_pos, i == s.selected_edge ? {255, 0, 0, 255} : {0, 255, 0, 255})
+		if !s.selecting || edge.from == closest_start_idx {
+			letter_size_offset := 30 * Vec2{0.3, 0.4}
+			label_pos  := p0 + 0.1 * dir + 0 * ortho - letter_size_offset
+			text := drawable_textf(30, "%v", edge.letter)
+			draw_text(text, label_pos, i == s.selected_edge ? {255, 0, 0, 255} : {0, 255, 0, 255})
+		}
 	}
 
 	for pos in offsets {
@@ -130,6 +166,10 @@ render_frame :: proc(s: ^State) -> bool {
 	}
 
 	draw_line(s.line_p0, s.line_p1, 2, {0, 0, 255, 255})
+
+	letters := strings.to_string(s.letters)
+	text := drawable_textf(30, "%v", letters)
+	draw_text(text, {100, 100}, {255, 0, 0, 255})
 
 	return true;
 }
