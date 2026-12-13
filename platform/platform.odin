@@ -1,7 +1,11 @@
-package main
+package platform
 
 import "core:c"
 import "core:fmt"
+
+// TODO: move 'platform' code back into the platform.
+// technically drawing, windowing and input are all just services provided by the platform layer.
+// This only works because raylib somehow works between hot reloads
 import rl "vendor:raylib"
 
 LOGGING_ENABLED :: true

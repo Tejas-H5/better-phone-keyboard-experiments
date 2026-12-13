@@ -1,4 +1,5 @@
-*.exe
-*.pdb
-*.rdi
-*.dll
+**.exe
+**.pdb
+**.rdi
+**.dll
+**.lib

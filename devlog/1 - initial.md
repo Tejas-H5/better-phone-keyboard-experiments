@@ -28,3 +28,22 @@ we keep the new network?
 This is all I can think to do right now. 
 Could multithread this too. 
 Sounds like fun
+
+```ts
+// Dont need an AI to write the slop, I can do it myself
+let items = []
+for (let i = 0; i <= list.length - 3; i += 3) {
+    let word = list[i + 1];
+    word = word.toLowerCase()
+    const frequency = list[i + 2];
+    if (frequency.includes("(")) { continue }
+    if (word.includes(".")) { continue; }
+    const num = parseInt(frequency)
+    if (isNaN(num)) { continue; }
+    items.push({ word, frequency: num })
+}
+items = items.slice(1)
+console.log({ thing: items.map(v => v.word + " " + v.frequency).join("\n") });
+```
+
+

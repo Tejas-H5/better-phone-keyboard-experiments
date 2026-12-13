@@ -13,12 +13,12 @@ main :: proc() {
 	os.set_working_directory(exe_dir)
 
 	api: GameApi
-	if !watch_and_reload_game_api(&api) {return}
+	if !watch_and_reload_game_api(&api, nil) {return}
 
 	s := api.init()
 
 	for api.render_frame(s) {
-		watch_and_reload_game_api(&api)
+		watch_and_reload_game_api(&api, s)
 	}
 
 	api.deinit(s)
@@ -29,6 +29,8 @@ GameApi :: struct {
 	init: proc() -> rawptr,
 	render_frame: proc(s: rawptr) -> bool,
 	deinit: proc(s: rawptr),
+	// This is very useful for repl-like workflows stuff
+	on_hot_reload: proc(s: rawptr),
 	lib: dynlib.Library,
 	version: int,
 	dll_time: time.Time,
@@ -36,9 +38,8 @@ GameApi :: struct {
 
 DLL_PREFIX :: "game"
 
-// Taken from https://zylinski.se/posts/hot-reload-gameplay-code/
-// and then cleaned up a bit
-watch_and_reload_game_api :: proc(api: ^GameApi) -> (result: bool) {
+// Taken from https://zylinski.se/posts/hot-reload-gameplay-code/ and then cleaned up a bit
+watch_and_reload_game_api :: proc(api: ^GameApi, current_state: rawptr) -> (result: bool) {
 	dll_time, dll_time_err := os.last_write_time_by_name(DLL_PREFIX + ".dll")
 	if dll_time_err != os.ERROR_NONE {
 		fmt.printfln("Couldn't fetch last write time of DLL - {0}", dll_time_err)
@@ -64,10 +65,15 @@ watch_and_reload_game_api :: proc(api: ^GameApi) -> (result: bool) {
 			fmt.printfln("Failed initializing symbols: {0}", dynlib.last_error())
 			return
 		}
+
 		fmt.printfln("reloaded %v symbols", count)
 
 		unload_game_api(api)
 		api^ = new_api
+
+		if current_state != nil && api.on_hot_reload != nil {
+			api.on_hot_reload(current_state)
+		}
 	}
 
 	return true
