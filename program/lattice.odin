@@ -5,7 +5,7 @@ import "core:slice"
 import "core:strings"
 import "core:fmt"
 import "core:os"
-import pl "./platform"
+import pl "../platform"
 import "core:math/linalg"
 
 /*

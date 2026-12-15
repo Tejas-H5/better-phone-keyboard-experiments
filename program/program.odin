@@ -1,7 +1,7 @@
 package main
 
 import "core:fmt"
-import pl "./platform"
+import pl "../platform"
 
 Rect  :: pl.Rect
 Vec2  :: pl.Vec2
@@ -10,7 +10,7 @@ Color :: pl.Color
 
 State :: struct {
 	lattice: Lattice,
-	three_by_three: ThreeByThree,
+	three_by_three: DirectionalPad,
 }
 
 @(export)
@@ -27,7 +27,7 @@ init :: proc() -> ^State {
 @(export)
 deinit :: proc(s: ^State) {
 	// delete_lattice(&s.lattice)
-	delete_3x3(&s.three_by_three)
+	delete_direcitonal_pad(&s.three_by_three)
 	pl.close_window()
 }
 

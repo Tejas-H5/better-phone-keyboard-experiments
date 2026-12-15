@@ -3,7 +3,7 @@ package main
 import "core:slice"
 import "core:strings"
 import "core:fmt"
-import pl "./platform"
+import pl "../platform"
 import "core:math/linalg"
 
 /*
@@ -22,7 +22,7 @@ The keys are still positioned more or less like how they are on a
 */
 
 // NOTE: its now a three by four. Perhaps a better name here? Mayhaps
-ThreeByThree :: struct {
+DirectionalPad :: struct {
 	letters: strings.Builder,
 
 	start, end: Vec2,
@@ -33,9 +33,8 @@ ThreeByThree :: struct {
 	padding_placeholder: [10000]f32,
 }
 
-delete_3x3 :: proc(s: ^ThreeByThree) {
+delete_direcitonal_pad :: proc(s: ^DirectionalPad) {
 	strings.builder_destroy(&s.letters);
-	free(s)
 }
 
 // _ -> space, < -> backspace, R -> Return
@@ -46,7 +45,7 @@ get_key_rune :: proc(key_idx: int) -> rune {
 	return rune(keys[key_idx])
 }
 
-render_3x3 :: proc(s: ^ThreeByThree) {
+render_3x3 :: proc(s: ^DirectionalPad) {
 
 	if pl.is_mouse_pressed(.LEFT) {
 		s.start = pl.get_mouse_pos()
