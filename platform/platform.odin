@@ -21,10 +21,6 @@ Color :: rl.Color
 Color2 :: [4]f32
 Vec2 :: [2]f32
 Vec2i :: [2]i32
-Rect :: struct {
-	pos:  Vec2,
-	size: Vec2,
-}
 Line :: struct {
 	start: Vec2,
 	end: Vec2,
@@ -112,6 +108,10 @@ width :: proc() -> f32 {
 
 height :: proc() -> f32 {
 	return f32(rl.GetScreenHeight())
+}
+
+size :: proc() -> Vec2 {
+	return Vec2{width(), height()}
 }
 
 CursorType :: enum {

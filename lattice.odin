@@ -109,6 +109,7 @@ init_lattice :: proc(state: ^Lattice) {
 delete_lattice :: proc(s: ^Lattice) {
 	delete(s.lattice)
 	delete(s.edges)
+	strings.builder_destroy(&s.letters);
 	free(s)
 }
 
