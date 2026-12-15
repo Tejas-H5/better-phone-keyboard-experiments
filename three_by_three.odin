@@ -1,13 +1,27 @@
 package main
 
-import "core:strconv"
 import "core:slice"
 import "core:strings"
 import "core:fmt"
-import "core:os"
 import pl "./platform"
 import "core:math/linalg"
 
+/*
+
+This idea turned out not that bad. 
+The gist is that you group your letters
+	onto a three x three keypad like a phone from back in the day.
+However - instead of picking a character by repeatedly pressing a tile,
+	you swipe in a particular direction on that tile and the direction corresponds to
+	the letter you want. 
+You no longer need to precisely aim at a letter to type it!
+You do need to aim at the general group correctly. 
+The keys are still positioned more or less like how they are on a
+	normal keyboard to leverage familiarity.
+
+*/
+
+// NOTE: its now a three by four. Perhaps a better name here? Mayhaps
 ThreeByThree :: struct {
 	letters: strings.Builder,
 
